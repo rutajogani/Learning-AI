@@ -1,6 +1,6 @@
 import { integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-export const todoTable = pgTable("todos", {
+export const todosTable = pgTable("todos", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   todo: text().notNull(),
   ceartedAt: timestamp('create_at').defaultNow(),

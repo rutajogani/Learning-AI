@@ -1,9 +1,10 @@
-import { db } from './db';
-import { todosTable } from './db/schema';
+import { db } from './db/index.js';
+import { todosTable } from './db/schema.js';
 import { ilike, eq } from 'drizzle-orm'
 import OpenAI from "openai";
+import readlineSync from "readline-sync"
 
-const openai = new OpenAI();
+const client = new OpenAI();
 
 //tools
 async function getAllTodos() {
@@ -12,12 +13,12 @@ async function getAllTodos() {
 }
 
 async function createTodo(todo) {
-  const [todo] = await db.insert(todosTable).values({
+  const [result] = await db.insert(todosTable).values({
     todo,
   }).returning({
     id: todosTable.id
   });
-  return todo.id;
+  return result.id;
 }
 
 async function deleteTodoId(id) {
@@ -35,7 +36,7 @@ async function searchTodo(search) {
 const tools = {
   getAllTodos: getAllTodos,
   createTodo: createTodo,
-  deleteTodoById: deleteTodoById,
+  deleteTodoById: deleteTodoId,
   searchTodo: searchTodo,
 };
 
@@ -72,3 +73,44 @@ const SYSTEM_PROMPT = `
   { "type": "output", "output": "You todo has been added successfully" }
   
 `;
+
+const messages = [{ role: 'system', content: SYSTEM_PROMPT }];
+
+while (true) {
+  const query = readlineSync.question('>> ');
+  const userMessage = {
+    type: 'user',
+    user: query,
+  };
+  messages.push({ role: 'user', content: JSON.stringify(userMessage) });
+
+  while (true) {
+    const chat = await client.chat.completions.create({
+      model: 'gpt-4o',
+      messages: messages,
+      response_format: { type: 'json_object' },
+    });
+    
+    const result = chat.choices[0].message.content;
+    messages.push({ role: 'assistant', content: result });
+    
+    const action = JSON.parse(result);
+    
+    if (action.type === 'output') {
+      console.log(`🤖: ${action.output}`);
+      break;
+    } else if (action.type === 'action') {
+      const fn = tools[action.function];
+      if (!fn) throw new Error('Invalid Tools Call');
+      const observation = await fn(action.input);
+      const observationMessage = {
+        type: 'observation',
+        observation: observation
+      };
+      messages.push({
+      role: 'developer',
+      content: JSON.stringify(observationMessage),
+      });
+    }
+  }
+}
