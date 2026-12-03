@@ -29,7 +29,7 @@ async function searchTodo(search) {
   const todos = await db
     .select()
     .from(todosTable)
-    .where(ilike(todosTable.todo, search));
+    .where(ilike(todosTable.todo, `%${search}%`));
   return todos;
 }
 
@@ -86,7 +86,7 @@ while (true) {
 
   while (true) {
     const chat = await client.chat.completions.create({
-      model: 'gpt-4o',
+      model: "openai/gpt-oss-120b",
       messages: messages,
       response_format: { type: 'json_object' },
     });
