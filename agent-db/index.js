@@ -4,7 +4,10 @@ import { ilike, eq } from 'drizzle-orm'
 import OpenAI from "openai";
 import readlineSync from "readline-sync"
 
-const client = new OpenAI();
+const client = new OpenAI({
+  apiKey: process.env.GROQ_API_KEY,
+  baseURL: "https://api.groq.com/openai/v1",
+});
 
 //tools
 async function getAllTodos() {
